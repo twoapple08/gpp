@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portfolio - File Explorer</title>
+  <style>
+    :root {
+      --bg-desktop: #1e1e24;
+      --bg-window: #2b2d30;
+      --bg-sidebar: #1e1f22;
+      --bg-item-hover: #35373c;
+      --bg-item-active: #04395e;
+      --text-main: #e0e0e0;
+      --text-muted: #8a8e94;
+      --border-color: #3f4248;
+      --accent-blue: #3574f0;
+      --btn-red: #ff5f56;
+      --btn-yellow: #ffbd2e;
+      --btn-green: #27c93f;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-desktop);
+      color: var(--text-main);
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 20px;
+    }
+
+    .window {
+      width: 100%;
+      max-width: 960px;
+      height: 600px;
+      background-color: var(--bg-window);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+      overflow: hidden;
+    }
+
+    /* Window Header */
+    .titlebar {
+      height: 36px;
+      background-color: var(--bg-sidebar);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      padding: 0 12px;
+      gap: 8px;
+    }
+
+    .window-controls {
+      display: flex;
+      gap: 6px;
+    }
+
+    .control-btn {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+    }
+
+    .btn-close { background-color: var(--btn-red); }
+    .btn-minimize { background-color: var(--btn-yellow); }
+    .btn-maximize { background-color: var(--btn-green); }
+
+    .title {
+      flex: 1;
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Address Bar / Navigation */
+    .toolbar {
+      height: 40px;
+      background-color: var(--bg-window);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      padding: 0 12px;
+      gap: 12px;
+    }
+
+    .nav-buttons {
+      display: flex;
+      gap: 4px;
+    }
+
+    .nav-btn {
+      background: none;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      width: 28px;
+      height: 28px;
+      border-radius: 4px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .nav-btn:hover {
+      background-color: var(--bg-item-hover);
+      color: var(--text-main);
+    }
+
+    .address-bar {
+      flex: 1;
+      height: 26px;
+      background-color: var(--bg-sidebar);
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      padding: 0 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Main Container */
+    .main-container {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 220px;
+      background-color: var(--bg-sidebar);
+      border-right: 1px solid var(--border-color);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .sidebar-section-title {
+      font-size: 11px;
+      color: var(--text-muted);
+      padding: 6px 8px;
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+
+    .sidebar-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 4px;
+      font-size: 13px;
+      cursor: pointer;
+      color: var(--text-main);
+    }
+
+    .sidebar-item:hover {
+      background-color: var(--bg-item-hover);
+    }
+
+    .sidebar-item.active {
+      background-color: var(--bg-item-active);
+    }
+
+    /* Content Area */
+    .content-area {
+      flex: 1;
+      padding: 16px;
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+      grid-auto-rows: 90px;
+      gap: 12px;
+      align-content: start;
+    }
+
+    .file-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 6px;
+      border-radius: 6px;
+      cursor: pointer;
+      text-align: center;
+      border: 1px solid transparent;
+    }
+
+    .file-item:hover {
+      background-color: var(--bg-item-hover);
+    }
+
+    .file-item.selected {
+      background-color: var(--bg-item-active);
+      border-color: var(--accent-blue);
+    }
+
+    .file-name {
+      font-size: 12px;
+      max-width: 80px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* SVG Icon styles */
+    .icon {
+      width: 32px;
+      height: 32px;
+      fill: currentColor;
+    }
+    .icon-folder { color: #e5a93c; }
+    .icon-file-text { color: #4a9eff; }
+    .icon-file-code { color: #50e3c2; }
+    .icon-file-link { color: #b57cff; }
+
+    /* Modal / Viewer Window */
+    .modal-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.4);
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal-window {
+      width: 480px;
+      background: var(--bg-window);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      height: 32px;
+      background: var(--bg-sidebar);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+      font-size: 12px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .modal-close {
+      cursor: pointer;
+      color: var(--text-muted);
+      border: none;
+      background: none;
+      font-size: 14px;
+    }
+
+    .modal-close:hover {
+      color: var(--text-main);
+    }
+
+    .modal-body {
+      padding: 16px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--text-main);
+      user-select: text;
+    }
+
+    /* Status Bar */
+    .statusbar {
+      height: 24px;
+      background-color: var(--bg-sidebar);
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+
+<div class="window">
+  <!-- Title Bar -->
+  <div class="titlebar">
+    <div class="window-controls">
+      <div class="control-btn btn-close"></div>
+      <div class="control-btn btn-minimize"></div>
+      <div class="control-btn btn-maximize"></div>
+    </div>
+    <div class="title">Portfolio Explorer</div>
+  </div>
+
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <div class="nav-buttons">
+      <button class="nav-btn" id="btn-back" title="Back">‹</button>
+      <button class="nav-btn" id="btn-up" title="Up">↑</button>
+    </div>
+    <div class="address-bar" id="address-bar">Root / Home</div>
+  </div>
+
+  <!-- Main Container -->
+  <div class="main-container">
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <div class="sidebar-section-title">Favorites</div>
+      <div class="sidebar-item active" data-path="home">
+        <svg class="icon icon-folder" viewBox="0 0 24 24"><path d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></svg>
+        Home
+      </div>
+      <div class="sidebar-item" data-path="projects">
+        <svg class="icon icon-folder" viewBox="0 0 24 24"><path d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></svg>
+        Projects
+      </div>
+      <div class="sidebar-item" data-path="skills">
+        <svg class="icon icon-folder" viewBox="0 0 24 24"><path d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></svg>
+        Skills
+      </div>
+      <div class="sidebar-item" data-path="contact">
+        <svg class="icon icon-folder" viewBox="0 0 24 24"><path d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></svg>
+        Contact
+      </div>
+    </div>
+
+    <!-- Content Workspace -->
+    <div class="content-area" id="content-area"></div>
+  </div>
+
+  <!-- Status Bar -->
+  <div class="statusbar">
+    <span id="item-count">0 items</span>
+    <span>System Status: Online</span>
+  </div>
+</div>
+
+<!-- Modal Viewer -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal-window">
+    <div class="modal-header">
+      <span id="modal-title">File Details</span>
+      <button class="modal-close" id="modal-close-btn">✕</button>
+    </div>
+    <div class="modal-body" id="modal-content"></div>
+  </div>
+</div>
+
+<script>
+  // Portfolio File System Hierarchy
+  const fileSystem = {
+    home: {
+      name: "Home",
+      items: [
+        { name: "About_Me.txt", type: "file", icon: "text", content: "<strong>마스터 포트폴리오</strong><br><br>개발 및 창작 프로젝트를 체계적으로 정리하는 공간입니다." },
+        { name: "Projects", type: "folder", target: "projects" },
+        { name: "Skills", type: "folder", target: "skills" },
+        { name: "Contact", type: "folder", target: "contact" }
+      ]
+    },
+    projects: {
+      name: "Projects",
+      items: [
+        { name: "Web_Viewer.exe", type: "file", icon: "code", content: "<strong>3D Model Web Viewer</strong><br><br>Three.js 및 model-viewer 기반의 실시간 3D 렌더링 뷰어 프로젝트." },
+        { name: "Animation_Tool.js", type: "file", icon: "code", content: "<strong>Stick Figure Tool</strong><br><br>프레임 기반 애니메이션 생성 및 파싱 스크립트 모듈." },
+        { name: "Interactive_Site.html", type: "file", icon: "code", content: "<strong>Interactive Web Page</strong><br><br>CSS 애니메이션과 인터랙션 위주의 웹 포트폴리오 프로젝트." }
+      ]
+    },
+    skills: {
+      name: "Skills",
+      items: [
+        { name: "Frontend.txt", type: "file", icon: "text", content: "HTML5, CSS3, Modern JavaScript, Three.js" },
+        { name: "Tools.txt", type: "file", icon: "text", content: "Git, GitHub Pages, PowerShell, Automation Scripting" },
+        { name: "Design.txt", type: "file", icon: "text", content: "UI/UX Layout Architecture, SVG Styling" }
+      ]
+    },
+    contact: {
+      name: "Contact",
+      items: [
+        { name: "GitHub.url", type: "file", icon: "link", content: "GitHub: https://github.com/YourUsername" },
+        { name: "Email.txt", type: "file", icon: "text", content: "Email: master@example.com" }
+      ]
+    }
+  };
+
+  // SVG Icon Templates
+  const icons = {
+    folder: `<svg class="icon icon-folder" viewBox="0 0 24 24"><path d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></svg>`,
+    text: `<svg class="icon icon-file-text" viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>`,
+    code: `<svg class="icon icon-file-code" viewBox="0 0 24 24"><path d="M9.4 16.6L4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0l4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z"/></svg>`,
+    link: `<svg class="icon icon-file-link" viewBox="0 0 24 24"><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg>`
+  };
+
+  let currentPath = "home";
+  let historyStack = ["home"];
+
+  const contentArea = document.getElementById("content-area");
+  const addressBar = document.getElementById("address-bar");
+  const itemCount = document.getElementById("item-count");
+  const sidebarItems = document.querySelectorAll(".sidebar-item");
+  const modalOverlay = document.getElementById("modal-overlay");
+  const modalTitle = document.getElementById("modal-title");
+  const modalContent = document.getElementById("modal-content");
+  const modalCloseBtn = document.getElementById("modal-close-btn");
+  const btnBack = document.getElementById("btn-back");
+  const btnUp = document.getElementById("btn-up");
+
+  function renderDirectory(pathKey) {
+    const dir = fileSystem[pathKey];
+    if (!dir) return;
+
+    currentPath = pathKey;
+    addressBar.textContent = `Root / ${dir.name}`;
+    contentArea.innerHTML = "";
+
+    sidebarItems.forEach(item => {
+      item.classList.toggle("active", item.getAttribute("data-path") === pathKey);
+    });
+
+    dir.items.forEach(item => {
+      const fileElem = document.createElement("div");
+      fileElem.className = "file-item";
+      
+      const iconKey = item.type === "folder" ? "folder" : (item.icon || "text");
+      fileElem.innerHTML = `
+        ${icons[iconKey]}
+        <span class="file-name" title="${item.name}">${item.name}</span>
+      `;
+
+      fileElem.addEventListener("click", (e) => {
+        document.querySelectorAll(".file-item").forEach(f => f.classList.remove("selected"));
+        fileElem.classList.add("selected");
+      });
+
+      fileElem.addEventListener("dblclick", () => {
+        if (item.type === "folder") {
+          historyStack.push(item.target);
+          renderDirectory(item.target);
+        } else {
+          openFileModal(item);
+        }
+      });
+
+      contentArea.appendChild(fileElem);
+    });
+
+    itemCount.textContent = `${dir.items.length} item(s)`;
+  }
+
+  function openFileModal(file) {
+    modalTitle.textContent = file.name;
+    modalContent.innerHTML = file.content || "No preview available.";
+    modalOverlay.classList.add("active");
+  }
+
+  modalCloseBtn.addEventListener("click", () => {
+    modalOverlay.classList.remove("active");
+  });
+
+  modalOverlay.addEventListener("click", (e) => {
+    if (e.target === modalOverlay) {
+      modalOverlay.classList.remove("active");
+    }
+  });
+
+  sidebarItems.forEach(item => {
+    item.addEventListener("click", () => {
+      const target = item.getAttribute("data-path");
+      if (target && target !== currentPath) {
+        historyStack.push(target);
+        renderDirectory(target);
+      }
+    });
+  });
+
+  btnBack.addEventListener("click", () => {
+    if (historyStack.length > 1) {
+      historyStack.pop();
+      const prev = historyStack[historyStack.length - 1];
+      renderDirectory(prev);
+    }
+  });
+
+  btnUp.addEventListener("click", () => {
+    if (currentPath !== "home") {
+      historyStack.push("home");
+      renderDirectory("home");
+    }
+  });
+
+  // Initialize
+  renderDirectory("home");
+</script>
+</body>
+</html>
